@@ -1,0 +1,3 @@
+This project implements the backend REST API for an appoinment scheduling system. It is designed to be consumed by either a customer-facing booking interface or an adminstrative interface. Authentication and authorization are intentionally ommitted because they are outside the scope of the assessment.
+
+I use Swagger because it provides interactive API documentation. It allows developers, frontend engineers, testers, and stakeholders to understand the available endpoints, required request formats, and expected responses without needing to read the code. It also provides a convenient way to test the APIs during development.
