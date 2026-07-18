@@ -1,10 +1,16 @@
 import { Injectable } from '@nestjs/common';
+import { start } from 'repl';
+import { AppointmentsService } from 'src/appointments/appointments.service';
 
 @Injectable()
 export class SlotsService {
     private readonly startHour = 9; // 9 AM
     private readonly endHour = 18; // 6 PM
     private readonly slotDuration = 30; // 30 minutes
+
+    constructor(
+        private readonly appointmentsService: AppointmentsService,
+    ) { }
 
     generateSlots() {
         const slots: { startTime: string; endTime: string; }[] = [];
@@ -32,7 +38,7 @@ export class SlotsService {
         return day !== 0 && day !== 6;
     }
 
-    getAvailableSlots(date: string) {
+    async getAvailableSlots(date: string) {
         const selectedDate = new Date(date);
         if (!this.isWeekday(selectedDate)) {
             return [];
@@ -40,9 +46,26 @@ export class SlotsService {
 
         const slots = this.generateSlots();
 
-        // Later:
-        // Check appointments from database
-        // Mark occupied slots as unavailable
-        return slots;
+        // get all appointments for the given date
+        const appointments = await this.appointmentsService.findAppointmentsByDate(date);
+
+        const bookedSlots = new Set<string>();
+
+        for (const appointment of appointments) {
+            const appointmentSlots = this.appointmentsService.generateRequestedSlots(appointment.time, appointment.numberOfSlots);
+            appointmentSlots.forEach(slot => bookedSlots.add(slot));
+        }
+        // mark slots as available or booked based on appointments
+        return slots.map((slot) => {
+            const isBooked = bookedSlots.has(slot.startTime);
+
+            return {
+                date,
+                time: slot.startTime,
+                availableSlots: isBooked ? 0 : 1,
+            }
+        })
     }
+
+
 }

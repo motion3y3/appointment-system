@@ -1,6 +1,7 @@
 import { defineConfig } from '@mikro-orm/postgresql';
 import { Appointment } from './appointments/entities/appointment.entity';
 import { Configuration } from './configuration/entities/configuration.entity';
+import { Migrator } from '@mikro-orm/migrations';
 
 export default defineConfig({
     host: 'localhost',
@@ -12,5 +13,9 @@ export default defineConfig({
     entities: [
         Appointment,
         Configuration,
+    ],
+
+    extensions: [
+        Migrator,
     ],
 });

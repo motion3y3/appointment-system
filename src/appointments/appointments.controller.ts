@@ -24,6 +24,18 @@ export class AppointmentsController {
     return this.appointmentsService.findAll();
   }
 
+  @Get('date/:date')
+  @ApiParam({
+    name: 'date',
+    example: '2026-07-20',
+    description: 'Date in YYYY-MM-DD format',
+  })
+  @ApiOperation({ summary: 'Retrieve appointments for a specific date' })
+  @ApiOkResponse({ description: 'Returns a list of appointments for the specified date.', type: [CreateAppointmentDto] })
+  findAppointmentsByDate(@Param('date') date: string) {
+    return this.appointmentsService.findAppointmentsByDate(date);
+  }
+
   @Get(':id')
   @ApiParam({
     name: 'id',

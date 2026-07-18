@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsDateString, IsNotEmpty, IsString, Matches } from 'class-validator';
+import { IsDateString, IsInt, IsNotEmpty, IsString, Matches, Max, Min } from 'class-validator';
 
 export class CreateAppointmentDto {
     @ApiProperty({ description: 'Name of the customer making the appointment', example: 'John Doe' })
@@ -8,7 +8,7 @@ export class CreateAppointmentDto {
     customerName: string;
 
 
-    @ApiProperty({ description: 'Date of the appointment', example: '2023-10-10' })
+    @ApiProperty({ description: 'Date of the appointment', example: '2026-07-18' })
     @IsDateString()
     date: string;
 
@@ -18,6 +18,12 @@ export class CreateAppointmentDto {
         message: 'time must be in HH:mm format',
     })
     time: string;
+
+    @ApiProperty({ description: 'Number of available slots for the appointment', example: 1, minimum: 1, maximum: 5 })
+    @IsInt()
+    @Min(1)
+    @Max(5)
+    numberOfSlots: number;
 }
 
 

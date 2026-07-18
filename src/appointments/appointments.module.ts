@@ -8,5 +8,6 @@ import { Appointment } from './entities/appointment.entity';
   imports: [MikroOrmModule.forFeature([Appointment])],
   controllers: [AppointmentsController],
   providers: [AppointmentsService],
+  exports: [AppointmentsService],
 })
 export class AppointmentsModule { }

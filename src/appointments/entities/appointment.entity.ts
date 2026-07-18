@@ -19,4 +19,7 @@ export class Appointment {
 
     @Property()
     cancelled: boolean = false;
+
+    @Property()
+    numberOfSlots: number = 1;
 }
