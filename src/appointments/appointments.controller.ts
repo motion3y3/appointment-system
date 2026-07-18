@@ -49,15 +49,15 @@ export class AppointmentsController {
     return this.appointmentsService.update(+id, updateAppointmentDto);
   }
 
-  @Delete(':id')
+  @Patch(':id/cancel')
   @ApiParam({
     name: 'id',
     example: 123,
     description: 'Appointment ID',
   })
-  @ApiOperation({ summary: 'Delete an existing appointment' })
-  @ApiOkResponse({ description: 'The appointment has been successfully deleted.' })
-  remove(@Param('id') id: string) {
-    return this.appointmentsService.remove(+id);
+  @ApiOperation({ summary: 'Cancel an existing appointment' })
+  @ApiOkResponse({ description: 'The appointment has been successfully cancelled.' })
+  cancel(@Param('id') id: string) {
+    return this.appointmentsService.cancel(+id);
   }
 }

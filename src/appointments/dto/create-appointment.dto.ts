@@ -10,7 +10,7 @@ export class CreateAppointmentDto {
 
     @ApiProperty({ description: 'Date of the appointment', example: '2023-10-10' })
     @IsDateString()
-    date: Date;
+    date: string;
 
     @ApiProperty({ description: 'Time of the appointment', example: '10:00' })
     @IsString()
