@@ -3,9 +3,9 @@ import {
     IsArray,
     IsInt,
     IsString,
+    Matches,
     Max,
     Min,
-    Matches,
 } from 'class-validator';
 export class CreateConfigurationDto {
     @ApiProperty({

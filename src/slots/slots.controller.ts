@@ -1,8 +1,8 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { SlotsService } from './slots.service';
+import { ApiOkResponse, ApiQuery } from '@nestjs/swagger';
 import { GetAvailableSlotsDto } from './dto/get-available-slots.dto';
+import { SlotsService } from './slots.service';
 
-import { ApiBody, ApiOperation, ApiCreatedResponse, ApiOkResponse, ApiTags, ApiParam, ApiQuery } from '@nestjs/swagger';
 @Controller('slots')
 export class SlotsController {
     constructor(private readonly slotsService: SlotsService) { }

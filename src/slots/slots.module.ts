@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { SlotsService } from './slots.service';
-import { SlotsController } from './slots.controller';
 import { AppointmentsModule } from 'src/appointments/appointments.module';
+import { ConfigurationModule } from 'src/configuration/configuration.module';
+import { SlotsController } from './slots.controller';
+import { SlotsService } from './slots.service';
 
 @Module({
-  imports: [AppointmentsModule],
+  imports: [AppointmentsModule, ConfigurationModule],
   providers: [SlotsService],
   controllers: [SlotsController]
 })
