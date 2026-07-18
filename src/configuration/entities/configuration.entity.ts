@@ -1,9 +1,22 @@
+import { Entity, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+
+@Entity()
 export class Configuration {
+    @PrimaryKey({ type: 'number' })
+    id: number;
+
+    @Property({ type: 'number' })
     slotDuration: number;
-    maxSlotsPerDay: number;
-    startTime: string;
-    endTime: string;
-    workingDays: string[];
-    daysOff: string[];
-    unavailableHours: { start: string; end: string }[];
+
+    @Property({ type: 'number' })
+    maxSlotsPerAppointment: number;
+
+    @Property()
+    startTime: string = '09:00';
+
+    @Property()
+    endTime: string = '18:00';
+
+    @Property()
+    workingDays: string[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 }
