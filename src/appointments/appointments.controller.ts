@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { AppointmentsService } from './appointments.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
+import { Appointment } from './entities/appointment.entity';
 
 @ApiTags('Appointments')
 @Controller('appointments')
@@ -12,14 +13,14 @@ export class AppointmentsController {
   @Post()
   @ApiOperation({ summary: 'Create a new appointment' })
   @ApiBody({ type: CreateAppointmentDto })
-  @ApiCreatedResponse({ description: 'The appointment has been successfully created.', type: CreateAppointmentDto })
+  @ApiCreatedResponse({ description: 'The appointment has been successfully created.', type: Appointment })
   create(@Body() createAppointmentDto: CreateAppointmentDto) {
     return this.appointmentsService.create(createAppointmentDto);
   }
 
   @Get()
   @ApiOperation({ summary: 'Retrieve all appointments' })
-  @ApiOkResponse({ description: 'Returns a list of all appointments.', type: [CreateAppointmentDto] })
+  @ApiOkResponse({ description: 'Returns a list of all appointments.', type: [Appointment] })
   findAll() {
     return this.appointmentsService.findAll();
   }
@@ -44,7 +45,7 @@ export class AppointmentsController {
   })
   @ApiOperation({ summary: 'Retrieve a specific appointment by ID' })
   @ApiOkResponse({ description: 'Returns the appointment with the specified ID.', type: CreateAppointmentDto })
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseIntPipe, ParseIntPipe) id: number) {
     return this.appointmentsService.findOne(+id);
   }
 
@@ -57,7 +58,7 @@ export class AppointmentsController {
   @ApiOperation({ summary: 'Update an existing appointment' })
   @ApiBody({ type: UpdateAppointmentDto })
   @ApiOkResponse({ description: 'The appointment has been successfully updated.', type: UpdateAppointmentDto })
-  update(@Param('id') id: string, @Body() updateAppointmentDto: UpdateAppointmentDto) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() updateAppointmentDto: UpdateAppointmentDto) {
     return this.appointmentsService.update(+id, updateAppointmentDto);
   }
 
@@ -69,7 +70,7 @@ export class AppointmentsController {
   })
   @ApiOperation({ summary: 'Cancel an existing appointment' })
   @ApiOkResponse({ description: 'The appointment has been successfully cancelled.' })
-  cancel(@Param('id') id: string) {
+  cancel(@Param('id', ParseIntPipe) id: number) {
     return this.appointmentsService.cancel(+id);
   }
 }
