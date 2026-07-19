@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { AppointmentsService } from 'src/appointments/appointments.service';
 import { ConfigurationService } from 'src/configuration/configuration.service';
 
@@ -27,28 +27,31 @@ export class SlotsService {
     }
 
     async getAvailableSlots(date: string) {
+        // 1. get configuration
         const configuration = await this.configurationService.findOne();
+
+        // 2. validate weekday
         const selectedDate = new Date(date);
         const dayName = selectedDate.toLocaleDateString('en-US', { weekday: 'long' })
-        if (
-            !configuration.workingDays.includes(
-                dayName,
-            )
-        ) {
-            return [];
+        if (!configuration.workingDays.includes(dayName)) {
+            throw new BadRequestException('Appointments can only be booked on weekdays (Monday to Friday)',);
         }
+
+        // 3. generate available slots
         const slots = this.generateSlots(configuration.startTime, configuration.endTime, configuration.slotDuration,);
 
-        // get all appointments for the given date
+        // 4. get active appointments for the given date
         const appointments = await this.appointmentsService.findAppointmentsByDate(date);
 
+        // 5. collect booked slots
         const bookedSlots = new Set<string>();
 
         for (const appointment of appointments) {
-            const appointmentSlots = this.appointmentsService.generateRequestedSlots(appointment.time, appointment.numberOfSlots);
+            const appointmentSlots = this.appointmentsService.generateRequestedSlots(appointment.time, appointment.numberOfSlots, configuration.slotDuration);
             appointmentSlots.forEach(slot => bookedSlots.add(slot));
         }
-        // mark slots as available or booked based on appointments
+
+        // 6. mark slots as available or booked based on appointments
         return slots.map((slot) => {
             const isBooked = bookedSlots.has(slot.startTime);
 
