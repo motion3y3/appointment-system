@@ -42,7 +42,7 @@ Before running the application, make sure you have the following installed:
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/motion3y3/appointment-system
 cd appointment-system
 ```
 
