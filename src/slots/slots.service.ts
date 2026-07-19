@@ -31,9 +31,7 @@ export class SlotsService {
         const configuration = await this.configurationService.findOne();
 
         // 2. validate weekday
-        const selectedDate = new Date(date);
-        const dayName = selectedDate.toLocaleDateString('en-US', { weekday: 'long' })
-        if (!configuration.workingDays.includes(dayName)) {
+        if (!this.configurationService.isWorkingDay(date, configuration)) {
             throw new BadRequestException('Appointments can only be booked on weekdays (Monday to Friday)',);
         }
 

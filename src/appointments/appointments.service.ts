@@ -18,56 +18,10 @@ export class AppointmentsService {
   async create(createAppointmentDto: CreateAppointmentDto) {
     const configuration = await this.configurationService.findOne();
 
-    // 1. validate weekday
-    const selectedDate = new Date(createAppointmentDto.date);
-    const dayName = selectedDate.toLocaleDateString('en-US', { weekday: "long" })
-    if (!configuration.workingDays.includes(dayName)) {
-      throw new BadRequestException('Appointments can only be booked on weekdays (Monday to Friday)');
-    }
+    // validate appointment data
+    await this.validateAppointmentRequest(createAppointmentDto.date, createAppointmentDto.time, createAppointmentDto.numberOfSlots, configuration)
 
-    // 2. validate time
-    if (!this.isValidTime(createAppointmentDto.time, configuration)) {
-      throw new BadRequestException(
-        `Invalid appointment time. Appointments must be in ${configuration.slotDuration}-minutes slots between 09:00 and 18:00.`,
-      );
-    }
-
-    // 3. validate number of slots
-    if (createAppointmentDto.numberOfSlots > configuration.maxSlotsPerAppointment) {
-      throw new BadRequestException(`An appointment can have a maximum of ${configuration.maxSlotsPerAppointment} slots`,);
-    }
-
-    // 4.make sure entire appointment stays within operating hours
-    const requestedStartMinutes = this.timeToMinutes(createAppointmentDto.time);
-    const requestedEndMinutes = requestedStartMinutes + createAppointmentDto.numberOfSlots * configuration.slotDuration;
-    const operationalEndMinutes = this.timeToMinutes(configuration.endTime);
-
-    if (requestedEndMinutes > operationalEndMinutes) {
-      throw new BadRequestException('The appointment exceeds the configured operational hours',);
-    }
-
-    // 5. generate all requested slots
-    const requestedSlots = this.generateRequestedSlots(createAppointmentDto.time, createAppointmentDto.numberOfSlots, configuration.slotDuration,);
-
-    // 6. get active appointments
-    const appointments = await this.appointmentRepository.find({ date: createAppointmentDto.date, cancelled: false });
-
-    // 7. check for conflicts
-    const bookedSlots = new Set<string>();
-
-    for (const appointment of appointments) {
-      const appointmentSlots = this.generateRequestedSlots(appointment.time, appointment.numberOfSlots, configuration.slotDuration,);
-
-      appointmentSlots.forEach(slot => bookedSlots.add(slot));
-    }
-
-    const hasConflict = requestedSlots.some(slot => bookedSlots.has(slot));
-
-    if (hasConflict) {
-      throw new ConflictException('The requested appointment slots are already booked');
-    }
-
-    // 8. create appointment
+    // create appointment
     const appointment = this.appointmentRepository.create({ ...createAppointmentDto, createdAt: new Date(), cancelled: false });
     this.appointmentRepository.getEntityManager().persist(appointment);
     await this.appointmentRepository.getEntityManager().flush();
@@ -83,7 +37,12 @@ export class AppointmentsService {
   }
 
   async findOne(id: number) {
-    return await this.appointmentRepository.findOne({ id });
+    const appointment = await this.appointmentRepository.findOne({ id });
+
+    if (!appointment) {
+      throw new NotFoundException('Appointment not found');
+    }
+    return appointment;
   }
 
   async update(id: number, updateAppointmentDto: UpdateAppointmentDto) {
@@ -106,59 +65,10 @@ export class AppointmentsService {
     const newTime = updateAppointmentDto.time ?? appointment.time;
     const newNumberOfSlots = updateAppointmentDto.numberOfSlots ?? appointment.numberOfSlots;
 
-    // 5. validate weekday
-    const selectedDate = new Date(newDate);
-    const dayName = selectedDate.toLocaleDateString('en-US', { weekday: "long" })
-    if (!configuration.workingDays.includes(dayName)) {
-      throw new BadRequestException('Appointments can only be booked on weekdays (Monday to Friday)');
-    }
+    // 5. validation
+    await this.validateAppointmentRequest(newDate, newTime, newNumberOfSlots, configuration, id)
 
-    // 6. validate time
-    if (!this.isValidTime(newTime, configuration)) {
-      throw new BadRequestException(
-        `Invalid appointment time. Appointments must be in ${configuration.slotDuration}-minutes slots between 09:00 and 18:00.`,
-      );
-    }
-
-    // 7. validate number of slots
-    if (newNumberOfSlots > configuration.maxSlotsPerAppointment) {
-      throw new BadRequestException(`An appointment can have a maximum of ${configuration.maxSlotsPerAppointment} slots`,);
-    }
-
-    // 8. make sure entire apoointment stays within operating hours 
-    const requestedStartMinutes = this.timeToMinutes(newTime);
-    const requestedEndMinutes = requestedStartMinutes + newNumberOfSlots * configuration.slotDuration;
-    const operationalEndMinutes = this.timeToMinutes(configuration.endTime);
-
-    if (requestedEndMinutes > operationalEndMinutes) {
-      throw new BadRequestException('The appointment exceeds the configured operational hours',);
-    }
-
-    // 9. generate all requested slots
-    const requestedSlots = this.generateRequestedSlots(newTime, newNumberOfSlots, configuration.slotDuration)
-
-    // 10. get all active appointments on the new date
-    const appointments = await this.appointmentRepository.find({ date: newDate, cancelled: false });
-
-    // 11. collect booked slots
-    const bookedSlots = new Set<string>();
-    for (const existingAppointment of appointments) {
-      if (existingAppointment.id === id) {
-        continue; // skip the current appointment being updated
-      }
-      const appointmentSlots = this.generateRequestedSlots(existingAppointment.time, existingAppointment.numberOfSlots, configuration.slotDuration);
-      appointmentSlots.forEach(slot => bookedSlots.add(slot));
-    }
-    // 12. check conflicts
-    const hasConflict = requestedSlots.some((slot) => bookedSlots.has(slot),);
-
-    if (hasConflict) {
-      throw new ConflictException(
-        'One or more requested appointment slots are already booked.',
-      );
-    }
-
-    // 13. apply update
+    // 6. apply update
     Object.assign(appointment, updateAppointmentDto);
     this.appointmentRepository.getEntityManager().persist(appointment);
     await this.appointmentRepository.getEntityManager().flush();
@@ -239,5 +149,58 @@ export class AppointmentsService {
       .padStart(2, '0')}:${remainingMinutes
         .toString()
         .padStart(2, '0')}`;
+  }
+
+  private async validateAppointmentRequest(newDate: string, newTime: string, newNumberOfSlots, configuration: Configuration, id?: number) {
+    // 5. validate weekday
+    if (!this.configurationService.isWorkingDay(newDate, configuration)) {
+      throw new BadRequestException('Appointments can only be booked on weekdays (Monday to Friday)');
+    }
+
+    // 6. validate time
+    if (!this.isValidTime(newTime, configuration)) {
+      throw new BadRequestException(
+        `Invalid appointment time. Appointments must be in ${configuration.slotDuration}-minutes slots between 09:00 and 18:00.`,
+      );
+    }
+
+    // 7. validate number of slots
+    if (newNumberOfSlots > configuration.maxSlotsPerAppointment) {
+      throw new BadRequestException(`An appointment can have a maximum of ${configuration.maxSlotsPerAppointment} slots`,);
+    }
+
+    // 8. make sure entire apoointment stays within operating hours 
+    const requestedStartMinutes = this.timeToMinutes(newTime);
+    const requestedEndMinutes = requestedStartMinutes + newNumberOfSlots * configuration.slotDuration;
+    const operationalEndMinutes = this.timeToMinutes(configuration.endTime);
+
+    if (requestedEndMinutes > operationalEndMinutes) {
+      throw new BadRequestException('The appointment exceeds the configured operational hours',);
+    }
+
+    // 9. generate all requested slots
+    const requestedSlots = this.generateRequestedSlots(newTime, newNumberOfSlots, configuration.slotDuration)
+
+    // 10. get all active appointments on the new date
+    const appointments = await this.appointmentRepository.find({ date: newDate, cancelled: false });
+
+    // 11. collect booked slots
+    const bookedSlots = new Set<string>();
+    for (const existingAppointment of appointments) {
+      if (existingAppointment.id === id) {
+        continue; // skip the current appointment being updated
+      }
+      const appointmentSlots = this.generateRequestedSlots(existingAppointment.time, existingAppointment.numberOfSlots, configuration.slotDuration);
+      appointmentSlots.forEach(slot => bookedSlots.add(slot));
+    }
+    // 12. check conflicts
+    const hasConflict = requestedSlots.some((slot) => bookedSlots.has(slot),);
+
+    if (hasConflict) {
+      throw new ConflictException(
+        'One or more requested appointment slots are already booked.',
+      );
+    }
+
   }
 }

@@ -69,8 +69,8 @@ export class ConfigurationService {
     workingDays: string[];
   },) {
     // validate slot duration
-    if (configuration?.slotDuration < 5) {
-      throw new BadRequestException('Slot duration must be greater than 5 minutes');
+    if (configuration?.slotDuration < 5 || configuration.slotDuration > 60) {
+      throw new BadRequestException('Slot duration must be between 5 and 60 minutes');
     }
 
     // validate max slots
@@ -97,6 +97,14 @@ export class ConfigurationService {
     if (configuration.workingDays.length === 0) {
       throw new BadRequestException('At least one working day must be specified');
     }
+  }
+
+
+  isWorkingDay(newDate: string, configuration: Configuration) {
+    const selectedDate = new Date(newDate);
+    const dayName = selectedDate.toLocaleDateString('en-US', { weekday: "long" })
+
+    return configuration.workingDays.includes(dayName);
   }
 
   private timeToMinutes(time: string): number {

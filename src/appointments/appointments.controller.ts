@@ -45,7 +45,7 @@ export class AppointmentsController {
   })
   @ApiOperation({ summary: 'Retrieve a specific appointment by ID' })
   @ApiOkResponse({ description: 'Returns the appointment with the specified ID.', type: CreateAppointmentDto })
-  findOne(@Param('id', ParseIntPipe, ParseIntPipe) id: number) {
+  findOne(@Param('id', ParseIntPipe) id: number) {
     return this.appointmentsService.findOne(+id);
   }
 
