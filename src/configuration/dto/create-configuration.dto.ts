@@ -12,9 +12,11 @@ export class CreateConfigurationDto {
         description: 'Duration of each appointment slot in minutes',
         example: 30,
         minimum: 5,
+        maximum: 60,
     })
     @IsInt()
     @Min(5)
+    @Max(60)
     slotDuration: number;
 
     @ApiProperty({
